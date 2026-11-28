@@ -1,5 +1,7 @@
 import {
   DeleteForeverRounded,
+  PauseCircleOutlineRounded,
+  PlayCircleOutlineRounded,
   TableChartRounded,
   TableRowsRounded,
   ViewColumnRounded,
@@ -99,9 +101,14 @@ const ConnectionsPage = () => {
   )
 
   const {
-    response: { data: connections },
+    response: { data: liveConnections },
     clearClosedConnections,
   } = useConnectionData({ enabled: pageVisible })
+  const [pausedConnections, setPausedConnections] = useState<
+    typeof liveConnections | null
+  >(null)
+  const isPaused = pausedConnections !== null
+  const connections = pausedConnections ?? liveConnections
   const {
     response: { data: traffic },
   } = useTrafficData({ enabled: pageVisible })
@@ -224,6 +231,25 @@ const ConnectionsPage = () => {
               <TableRowsRounded titleAccess={t('shared.actions.listView')} />
             ) : (
               <TableChartRounded titleAccess={t('shared.actions.tableView')} />
+            )}
+          </IconButton>
+          <IconButton
+            title={t(
+              isPaused ? 'shared.actions.resume' : 'shared.actions.pause',
+            )}
+            aria-label={t(
+              isPaused ? 'shared.actions.resume' : 'shared.actions.pause',
+            )}
+            size="small"
+            color="inherit"
+            onClick={() =>
+              setPausedConnections(isPaused ? null : liveConnections)
+            }
+          >
+            {isPaused ? (
+              <PlayCircleOutlineRounded />
+            ) : (
+              <PauseCircleOutlineRounded />
             )}
           </IconButton>
           <Button size="small" variant="contained" onClick={onCloseAll}>
@@ -371,7 +397,12 @@ const ConnectionsPage = () => {
             bottom: isTableLayout ? 70 : 16,
           }}
           color="primary"
-          onClick={() => clearClosedConnections()}
+          onClick={() => {
+            clearClosedConnections()
+            setPausedConnections((paused) =>
+              paused ? { ...paused, closedConnections: [] } : paused,
+            )
+          }}
         >
           <DeleteForeverRounded sx={{ mr: 1 }} fontSize="small" />
           {t('shared.actions.clear')}
