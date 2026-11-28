@@ -12,8 +12,9 @@ import {
   ListItemText,
   Menu,
   MenuItem,
+  Tooltip,
 } from '@mui/material'
-import { useTheme } from '@mui/material/styles'
+import { alpha, styled, useTheme } from '@mui/material/styles'
 import { useLocalStorage } from 'foxact/use-local-storage'
 import {
   memo,
@@ -63,6 +64,25 @@ const lockBodyForResize = () => {
     style.userSelect = userSelect
   }
 }
+
+const CELL_HORIZONTAL_PADDING = 16
+
+const SORT_INDICATOR_FALLBACK_WIDTH = 10
+
+// Range geometry reflects the laid-out text (letter-spacing included) even when
+// the cell clips it with an ellipsis.
+const measureContentWidth = (element: Element) => {
+  const range = document.createRange()
+  range.selectNodeContents(element)
+  return range.getBoundingClientRect().width
+}
+
+const RowsContainer = styled('div')(({ theme }) => ({
+  position: 'relative',
+  '& > [data-connection-row]:hover': {
+    backgroundColor: theme.palette.action.hover,
+  },
+}))
 
 const reconcileColumnOrder = (
   storedOrder: string[],
@@ -289,6 +309,8 @@ interface RowComponentProps {
   onShowDetail: (id: string, preferredKind?: ConnectionRuleKind) => void
   getSnapshot: (row: IConnectionsItem) => TableRowSnapshot
   borderColor: string
+  selected: boolean
+  selectedBackground: string
   virtualTop: number
 }
 
@@ -299,6 +321,8 @@ const RowComponent = memo(
     onShowDetail,
     getSnapshot,
     borderColor,
+    selected,
+    selectedBackground,
     virtualTop,
   }: RowComponentProps) {
     const handleClick = useCallback(
@@ -324,6 +348,7 @@ const RowComponent = memo(
 
     return (
       <div
+        data-connection-row
         style={{
           display: 'flex',
           position: 'absolute',
@@ -333,6 +358,7 @@ const RowComponent = memo(
           height: ROW_HEIGHT,
           cursor: 'pointer',
           borderBottom: `1px solid ${borderColor}`,
+          backgroundColor: selected ? selectedBackground : undefined,
         }}
         onClick={handleClick}
       >
@@ -368,7 +394,9 @@ const RowComponent = memo(
     prev.virtualTop === next.virtualTop &&
     prev.onShowDetail === next.onShowDetail &&
     prev.getSnapshot === next.getSnapshot &&
-    prev.borderColor === next.borderColor,
+    prev.borderColor === next.borderColor &&
+    prev.selected === next.selected &&
+    prev.selectedBackground === next.selectedBackground,
 )
 
 interface HeaderCellProps {
@@ -383,6 +411,7 @@ interface HeaderCellProps {
   accentColor: string
   onToggleSorting: (field: ColumnField) => void
   onOpenMenu: (field: ColumnField, anchorEl: HTMLElement) => void
+  onAutosize: (column: DisplayColumn) => void
   onResizeMouseDown: (
     column: DisplayColumn,
     event: ReactMouseEvent<HTMLDivElement>,
@@ -405,16 +434,42 @@ const HeaderCell = memo(function HeaderCell({
   accentColor,
   onToggleSorting,
   onOpenMenu,
+  onAutosize,
   onResizeMouseDown,
   onResizeTouchStart,
 }: HeaderCellProps) {
   const [hovered, setHovered] = useState(false)
+  const [labelTruncated, setLabelTruncated] = useState(false)
   const [resizeHovered, setResizeHovered] = useState(false)
+  const labelRef = useRef<HTMLSpanElement | null>(null)
   const sorted = sortDesc !== undefined
+  const alignRight = column.align === 'right'
+
+  const handleMouseEnter = () => {
+    setHovered(true)
+    const label = labelRef.current
+    setLabelTruncated(!!label && label.scrollWidth > label.clientWidth)
+  }
+
+  // Unsorted columns show a faint arrow on hover as a sort affordance;
+  // right-aligned columns always reserve its space so labels don't shift.
+  const indicator =
+    sorted || hovered || alignRight ? (
+      <span
+        aria-hidden={!sorted}
+        style={{
+          flexShrink: 0,
+          opacity: sorted ? 1 : hovered ? 0.4 : 0,
+        }}
+      >
+        {sortDesc ? '▼' : '▲'}
+      </span>
+    ) : null
 
   return (
     <div
-      onMouseEnter={() => setHovered(true)}
+      data-header-field={column.field}
+      onMouseEnter={handleMouseEnter}
       onMouseLeave={() => setHovered(false)}
       style={{
         display: 'flex',
@@ -438,36 +493,32 @@ const HeaderCell = memo(function HeaderCell({
           minWidth: 0,
           display: 'flex',
           alignItems: 'center',
-          justifyContent: column.align === 'right' ? 'flex-end' : 'flex-start',
+          justifyContent: alignRight ? 'flex-end' : 'flex-start',
           gap: 4,
           padding: 8,
           border: 0,
           background: 'transparent',
           color: 'inherit',
           font: 'inherit',
-          textAlign: column.align === 'right' ? 'right' : 'left',
+          textAlign: alignRight ? 'right' : 'left',
           whiteSpace: 'nowrap',
           cursor: 'pointer',
         }}
       >
-        <span
-          style={{
-            minWidth: 0,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          {column.headerName}
-        </span>
-        {sorted ? (
-          <span style={{ flexShrink: 0 }}>{sortDesc ? '▼' : '▲'}</span>
-        ) : column.align === 'right' ? (
-          // Reserve the indicator's space so right-aligned labels
-          // don't shift when sorting is toggled.
-          <span aria-hidden style={{ flexShrink: 0, visibility: 'hidden' }}>
-            ▲
+        <Tooltip title={labelTruncated ? column.headerName : ''}>
+          <span
+            ref={labelRef}
+            data-header-label
+            style={{
+              minWidth: 0,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {column.headerName}
           </span>
-        ) : null}
+        </Tooltip>
+        {indicator}
       </button>
       <IconButton
         size="small"
@@ -477,8 +528,9 @@ const HeaderCell = memo(function HeaderCell({
         onClick={(event) => onOpenMenu(column.field, event.currentTarget)}
         sx={{
           position: 'absolute',
-          right: 6,
-          p: '2px',
+          // Opposite the label so the sort indicator stays visible on hover.
+          ...(alignRight ? { left: 6 } : { right: 6 }),
+          p: '1px',
           color: 'inherit',
           bgcolor: headerBackground,
           '&:hover': { bgcolor: headerBackground },
@@ -486,11 +538,12 @@ const HeaderCell = memo(function HeaderCell({
           '&:focus-visible': { opacity: 1 },
         }}
       >
-        <MoreVertRounded sx={{ fontSize: 18 }} />
+        <MoreVertRounded sx={{ fontSize: 16 }} />
       </IconButton>
       <div
         onMouseDown={(event) => onResizeMouseDown(column, event)}
         onTouchStart={(event) => onResizeTouchStart(column, event)}
+        onDoubleClick={() => onAutosize(column)}
         onMouseEnter={() => setResizeHovered(true)}
         onMouseLeave={() => setResizeHovered(false)}
         style={{
@@ -538,9 +591,12 @@ export const ConnectionTable = (props: Props) => {
   } = props
   const onShowDetailRef = useRef(rawOnShowDetail)
   onShowDetailRef.current = rawOnShowDetail
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const onShowDetail = useCallback(
-    (id: string, preferredKind?: ConnectionRuleKind) =>
-      onShowDetailRef.current(id, preferredKind),
+    (id: string, preferredKind?: ConnectionRuleKind) => {
+      setSelectedId(id)
+      onShowDetailRef.current(id, preferredKind)
+    },
     [],
   )
   const { t } = useTranslation()
@@ -911,6 +967,51 @@ export const ConnectionTable = (props: Props) => {
     [setColumnWidths],
   )
 
+  const handleAutosize = useCallback(
+    (column: DisplayColumn) => {
+      const container = scrollContainerRef.current
+      if (!container) return
+
+      let width = 0
+      const header = container.querySelector(
+        `[data-header-field="${column.field}"]`,
+      )
+      const label = header?.querySelector('[data-header-label]')
+      if (label) {
+        const indicator = label.parentElement?.querySelector(
+          ':scope > span:not([data-header-label])',
+        )
+        width =
+          measureContentWidth(label) +
+          (indicator
+            ? indicator.getBoundingClientRect().width
+            : SORT_INDICATOR_FALLBACK_WIDTH) +
+          4 +
+          CELL_HORIZONTAL_PADDING
+      }
+      // Like DataGrid, only the rendered (visible) rows are measured.
+      container
+        .querySelectorAll(`[data-connection-field="${column.field}"]`)
+        .forEach((cell) => {
+          width = Math.max(
+            width,
+            measureContentWidth(cell) + CELL_HORIZONTAL_PADDING,
+          )
+        })
+      if (width === 0) return
+
+      const nextWidth = Math.max(column.minWidth, Math.ceil(width) + 1)
+      setColumnWidths((prev) => ({
+        ...(prev ?? {}),
+        [column.field]:
+          column.maxWidth === undefined
+            ? nextWidth
+            : Math.min(column.maxWidth, nextWidth),
+      }))
+    },
+    [setColumnWidths],
+  )
+
   const handleResizeMouseDown = useCallback(
     (column: DisplayColumn, event: ReactMouseEvent<HTMLDivElement>) => {
       event.preventDefault()
@@ -957,6 +1058,10 @@ export const ConnectionTable = (props: Props) => {
     menuField && sorting?.id === menuField ? sorting.desc : undefined
 
   const borderColor = theme.palette.divider
+  const selectedBackground = alpha(
+    theme.palette.primary.main,
+    theme.palette.action.selectedOpacity,
+  )
   const headerBackground = theme.palette.background.paper
   const textSecondary = theme.palette.text.secondary
 
@@ -1020,18 +1125,14 @@ export const ConnectionTable = (props: Props) => {
                     accentColor={theme.palette.primary.main}
                     onToggleSorting={toggleSorting}
                     onOpenMenu={handleOpenColumnMenu}
+                    onAutosize={handleAutosize}
                     onResizeMouseDown={handleResizeMouseDown}
                     onResizeTouchStart={handleResizeTouchStart}
                   />
                 ))}
               </div>
             </div>
-            <div
-              style={{
-                position: 'relative',
-                height: totalRowsHeight,
-              }}
-            >
+            <RowsContainer style={{ height: totalRowsHeight }}>
               {Array.from(
                 { length: lastVisibleRow - firstVisibleRow },
                 (_, offset) => {
@@ -1047,12 +1148,14 @@ export const ConnectionTable = (props: Props) => {
                       onShowDetail={onShowDetail}
                       getSnapshot={getRowSnapshot}
                       borderColor={borderColor}
+                      selected={row.id === selectedId}
+                      selectedBackground={selectedBackground}
                       virtualTop={index * ROW_HEIGHT}
                     />
                   )
                 },
               )}
-            </div>
+            </RowsContainer>
           </div>
         </div>
       </div>
