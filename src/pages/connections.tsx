@@ -334,6 +334,7 @@ const ConnectionsPage = () => {
           connections={filterConn}
           onShowDetail={showDetailById}
           columnManagerOpen={isColumnManagerOpen}
+          onOpenColumnManager={() => setIsColumnManagerOpen(true)}
           onCloseColumnManager={() => setIsColumnManagerOpen(false)}
         />
       ) : (

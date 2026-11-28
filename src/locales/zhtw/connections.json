@@ -29,6 +29,13 @@
     "columnManager": {
       "title": "欄位設定",
       "dragHandle": "拖曳以移動"
+    },
+    "columnMenu": {
+      "label": "欄位選單",
+      "sortAsc": "遞增排序",
+      "sortDesc": "遞減排序",
+      "unsort": "取消排序",
+      "hide": "隱藏此欄"
     }
   },
   "ruleDialog": {

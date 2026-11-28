@@ -29,6 +29,13 @@
     "columnManager": {
       "title": "الأعمدة",
       "dragHandle": "Drag handle"
+    },
+    "columnMenu": {
+      "label": "قائمة العمود",
+      "sortAsc": "ترتيب تصاعدي",
+      "sortDesc": "ترتيب تنازلي",
+      "unsort": "إلغاء الترتيب",
+      "hide": "إخفاء العمود"
     }
   },
   "ruleDialog": {

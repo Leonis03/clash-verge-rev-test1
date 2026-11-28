@@ -29,6 +29,13 @@
     "columnManager": {
       "title": "Spalten",
       "dragHandle": "Ziehpunkt"
+    },
+    "columnMenu": {
+      "label": "Spaltenmenü",
+      "sortAsc": "Aufsteigend sortieren",
+      "sortDesc": "Absteigend sortieren",
+      "unsort": "Sortierung aufheben",
+      "hide": "Spalte ausblenden"
     }
   },
   "ruleDialog": {

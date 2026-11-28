@@ -14,6 +14,13 @@ export interface TranslationResources {
           dragHandle: string
           title: string
         }
+        columnMenu: {
+          hide: string
+          label: string
+          sortAsc: string
+          sortDesc: string
+          unsort: string
+        }
         fields: {
           chains: string
           destination: string

@@ -29,6 +29,13 @@
     "columnManager": {
       "title": "Баганалар",
       "dragHandle": "Drag handle"
+    },
+    "columnMenu": {
+      "label": "Багана менюсы",
+      "sortAsc": "Арту буенча тәртипләү",
+      "sortDesc": "Кимү буенча тәртипләү",
+      "unsort": "Тәртипләүне бетерү",
+      "hide": "Баганны яшерү"
     }
   },
   "ruleDialog": {

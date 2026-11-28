@@ -29,6 +29,13 @@
     "columnManager": {
       "title": "열",
       "dragHandle": "Drag handle"
+    },
+    "columnMenu": {
+      "label": "열 메뉴",
+      "sortAsc": "오름차순 정렬",
+      "sortDesc": "내림차순 정렬",
+      "unsort": "정렬 해제",
+      "hide": "열 숨기기"
     }
   },
   "ruleDialog": {

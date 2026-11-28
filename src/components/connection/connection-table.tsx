@@ -1,3 +1,18 @@
+import {
+  ArrowDownwardRounded,
+  ArrowUpwardRounded,
+  MoreVertRounded,
+  ViewColumnRounded,
+  VisibilityOffRounded,
+} from '@mui/icons-material'
+import {
+  Divider,
+  IconButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+} from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { useLocalStorage } from 'foxact/use-local-storage'
 import {
@@ -32,9 +47,22 @@ import {
 import type { ConnectionRuleKind } from './connection-rule'
 
 const ROW_HEIGHT = 40
-const RESIZE_HANDLE_WIDTH = 6
+const RESIZE_HANDLE_WIDTH = 12
 const OVERSCAN_ROWS = 6
 const MAX_ROW_SNAPSHOT_CACHE_SIZE = 2_000
+
+// Keeps the resize cursor and suppresses text selection while the pointer
+// drifts off the narrow handle during a drag.
+const lockBodyForResize = () => {
+  const { style } = document.body
+  const { cursor, userSelect } = style
+  style.cursor = 'col-resize'
+  style.userSelect = 'none'
+  return () => {
+    style.cursor = cursor
+    style.userSelect = userSelect
+  }
+}
 
 const reconcileColumnOrder = (
   storedOrder: string[],
@@ -343,10 +371,160 @@ const RowComponent = memo(
     prev.borderColor === next.borderColor,
 )
 
+interface HeaderCellProps {
+  column: DisplayColumn
+  isLast: boolean
+  sortDesc: boolean | undefined
+  menuOpen: boolean
+  menuLabel: string
+  textSecondary: string
+  headerBackground: string
+  separatorColor: string
+  accentColor: string
+  onToggleSorting: (field: ColumnField) => void
+  onOpenMenu: (field: ColumnField, anchorEl: HTMLElement) => void
+  onResizeMouseDown: (
+    column: DisplayColumn,
+    event: ReactMouseEvent<HTMLDivElement>,
+  ) => void
+  onResizeTouchStart: (
+    column: DisplayColumn,
+    event: ReactTouchEvent<HTMLDivElement>,
+  ) => void
+}
+
+const HeaderCell = memo(function HeaderCell({
+  column,
+  isLast,
+  sortDesc,
+  menuOpen,
+  menuLabel,
+  textSecondary,
+  headerBackground,
+  separatorColor,
+  accentColor,
+  onToggleSorting,
+  onOpenMenu,
+  onResizeMouseDown,
+  onResizeTouchStart,
+}: HeaderCellProps) {
+  const [hovered, setHovered] = useState(false)
+  const [resizeHovered, setResizeHovered] = useState(false)
+  const sorted = sortDesc !== undefined
+
+  return (
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        position: 'relative',
+        boxSizing: 'border-box',
+        flex: `0 0 ${column.size}px`,
+        minWidth: column.minWidth,
+        maxWidth: column.maxWidth,
+        fontSize: 13,
+        fontWeight: 600,
+        color: textSecondary,
+        userSelect: 'none',
+      }}
+    >
+      <button
+        type="button"
+        onClick={() => onToggleSorting(column.field)}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: column.align === 'right' ? 'flex-end' : 'flex-start',
+          gap: 4,
+          padding: 8,
+          border: 0,
+          background: 'transparent',
+          color: 'inherit',
+          font: 'inherit',
+          textAlign: column.align === 'right' ? 'right' : 'left',
+          whiteSpace: 'nowrap',
+          cursor: 'pointer',
+        }}
+      >
+        <span
+          style={{
+            minWidth: 0,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {column.headerName}
+        </span>
+        {sorted ? (
+          <span style={{ flexShrink: 0 }}>{sortDesc ? '▼' : '▲'}</span>
+        ) : column.align === 'right' ? (
+          // Reserve the indicator's space so right-aligned labels
+          // don't shift when sorting is toggled.
+          <span aria-hidden style={{ flexShrink: 0, visibility: 'hidden' }}>
+            ▲
+          </span>
+        ) : null}
+      </button>
+      <IconButton
+        size="small"
+        aria-label={menuLabel}
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        onClick={(event) => onOpenMenu(column.field, event.currentTarget)}
+        sx={{
+          position: 'absolute',
+          right: 6,
+          p: '2px',
+          color: 'inherit',
+          bgcolor: headerBackground,
+          '&:hover': { bgcolor: headerBackground },
+          opacity: hovered || menuOpen ? 1 : 0,
+          '&:focus-visible': { opacity: 1 },
+        }}
+      >
+        <MoreVertRounded sx={{ fontSize: 18 }} />
+      </IconButton>
+      <div
+        onMouseDown={(event) => onResizeMouseDown(column, event)}
+        onTouchStart={(event) => onResizeTouchStart(column, event)}
+        onMouseEnter={() => setResizeHovered(true)}
+        onMouseLeave={() => setResizeHovered(false)}
+        style={{
+          cursor: 'col-resize',
+          position: 'absolute',
+          right: 0,
+          top: 0,
+          zIndex: 1,
+          width: RESIZE_HANDLE_WIDTH,
+          height: '100%',
+          transform: isLast ? undefined : 'translateX(50%)',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+        }}
+      >
+        <div
+          style={{
+            width: resizeHovered ? 2 : 1,
+            height: resizeHovered ? '70%' : '50%',
+            borderRadius: 1,
+            backgroundColor: resizeHovered ? accentColor : separatorColor,
+          }}
+        />
+      </div>
+    </div>
+  )
+})
+
 interface Props {
   connections: IConnectionsItem[]
   onShowDetail: (id: string, preferredKind?: ConnectionRuleKind) => void
   columnManagerOpen: boolean
+  onOpenColumnManager: () => void
   onCloseColumnManager: () => void
 }
 
@@ -355,6 +533,7 @@ export const ConnectionTable = (props: Props) => {
     connections,
     onShowDetail: rawOnShowDetail,
     columnManagerOpen,
+    onOpenColumnManager,
     onCloseColumnManager,
   } = props
   const onShowDetailRef = useRef(rawOnShowDetail)
@@ -695,6 +874,7 @@ export const ConnectionTable = (props: Props) => {
       maxWidth: number | undefined,
     ) => {
       resizeCleanupRef.current?.()
+      const restoreBodyStyle = lockBodyForResize()
       const handleMove = (clientX: number) => {
         const nextWidth = Math.max(
           minWidth,
@@ -717,6 +897,7 @@ export const ConnectionTable = (props: Props) => {
         window.removeEventListener('touchmove', handleTouchMove)
         window.removeEventListener('touchend', cleanup)
         window.removeEventListener('touchcancel', cleanup)
+        restoreBodyStyle()
         resizeCleanupRef.current = null
       }
 
@@ -760,6 +941,20 @@ export const ConnectionTable = (props: Props) => {
     },
     [startResize],
   )
+
+  const [columnMenu, setColumnMenu] = useState<{
+    field: ColumnField
+    anchorEl: HTMLElement
+  } | null>(null)
+  const handleOpenColumnMenu = useCallback(
+    (field: ColumnField, anchorEl: HTMLElement) =>
+      setColumnMenu({ field, anchorEl }),
+    [],
+  )
+  const closeColumnMenu = useCallback(() => setColumnMenu(null), [])
+  const menuField = columnMenu?.field
+  const menuSortDesc =
+    menuField && sorting?.id === menuField ? sorting.desc : undefined
 
   const borderColor = theme.palette.divider
   const headerBackground = theme.palette.background.paper
@@ -809,86 +1004,25 @@ export const ConnectionTable = (props: Props) => {
                   backgroundColor: headerBackground,
                 }}
               >
-                {visibleColumns.map((column) => (
-                  <div
+                {visibleColumns.map((column, index) => (
+                  <HeaderCell
                     key={column.field}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      position: 'relative',
-                      boxSizing: 'border-box',
-                      flex: `0 0 ${column.size}px`,
-                      minWidth: column.minWidth,
-                      maxWidth: column.maxWidth,
-                      fontSize: 13,
-                      fontWeight: 600,
-                      color: textSecondary,
-                      userSelect: 'none',
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleSorting(column.field)}
-                      style={{
-                        flex: 1,
-                        minWidth: 0,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent:
-                          column.align === 'right' ? 'flex-end' : 'flex-start',
-                        gap: 4,
-                        padding: 8,
-                        border: 0,
-                        background: 'transparent',
-                        color: 'inherit',
-                        font: 'inherit',
-                        textAlign: column.align === 'right' ? 'right' : 'left',
-                        whiteSpace: 'nowrap',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <span
-                        style={{
-                          minWidth: 0,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        {column.headerName}
-                      </span>
-                      {sorting?.id === column.field ? (
-                        <span style={{ flexShrink: 0 }}>
-                          {sorting.desc ? '▼' : '▲'}
-                        </span>
-                      ) : column.align === 'right' ? (
-                        // Reserve the indicator's space so right-aligned labels
-                        // don't shift when sorting is toggled.
-                        <span
-                          aria-hidden
-                          style={{ flexShrink: 0, visibility: 'hidden' }}
-                        >
-                          ▲
-                        </span>
-                      ) : null}
-                    </button>
-                    <div
-                      onMouseDown={(event) =>
-                        handleResizeMouseDown(column, event)
-                      }
-                      onTouchStart={(event) =>
-                        handleResizeTouchStart(column, event)
-                      }
-                      style={{
-                        cursor: 'col-resize',
-                        position: 'absolute',
-                        right: 0,
-                        top: 0,
-                        width: RESIZE_HANDLE_WIDTH,
-                        height: '100%',
-                        transform: 'translateX(50%)',
-                      }}
-                    />
-                  </div>
+                    column={column}
+                    isLast={index === visibleColumns.length - 1}
+                    sortDesc={
+                      sorting?.id === column.field ? sorting.desc : undefined
+                    }
+                    menuOpen={menuField === column.field}
+                    menuLabel={t('connections.components.columnMenu.label')}
+                    textSecondary={textSecondary}
+                    headerBackground={headerBackground}
+                    separatorColor={borderColor}
+                    accentColor={theme.palette.primary.main}
+                    onToggleSorting={toggleSorting}
+                    onOpenMenu={handleOpenColumnMenu}
+                    onResizeMouseDown={handleResizeMouseDown}
+                    onResizeTouchStart={handleResizeTouchStart}
+                  />
                 ))}
               </div>
             </div>
@@ -922,6 +1056,83 @@ export const ConnectionTable = (props: Props) => {
           </div>
         </div>
       </div>
+      <Menu
+        open={columnMenu !== null}
+        anchorEl={columnMenu?.anchorEl}
+        onClose={closeColumnMenu}
+      >
+        <MenuItem
+          disabled={menuSortDesc === false}
+          onClick={() => {
+            if (menuField) setSorting({ id: menuField, desc: false })
+            closeColumnMenu()
+          }}
+        >
+          <ListItemIcon>
+            <ArrowUpwardRounded fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t('connections.components.columnMenu.sortAsc')}
+          </ListItemText>
+        </MenuItem>
+        <MenuItem
+          disabled={menuSortDesc === true}
+          onClick={() => {
+            if (menuField) setSorting({ id: menuField, desc: true })
+            closeColumnMenu()
+          }}
+        >
+          <ListItemIcon>
+            <ArrowDownwardRounded fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t('connections.components.columnMenu.sortDesc')}
+          </ListItemText>
+        </MenuItem>
+        {menuSortDesc !== undefined && (
+          <MenuItem
+            onClick={() => {
+              setSorting(null)
+              closeColumnMenu()
+            }}
+          >
+            <ListItemText inset>
+              {t('connections.components.columnMenu.unsort')}
+            </ListItemText>
+          </MenuItem>
+        )}
+        <Divider />
+        <MenuItem
+          disabled={visibleColumns.length <= 1}
+          onClick={() => {
+            if (menuField) {
+              if (sorting?.id === menuField) setSorting(null)
+              setColumnVisibility(menuField, false)
+            }
+            closeColumnMenu()
+          }}
+        >
+          <ListItemIcon>
+            <VisibilityOffRounded fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t('connections.components.columnMenu.hide')}
+          </ListItemText>
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            closeColumnMenu()
+            onOpenColumnManager()
+          }}
+        >
+          <ListItemIcon>
+            <ViewColumnRounded fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t('connections.components.columnManager.title')}
+          </ListItemText>
+        </MenuItem>
+      </Menu>
       <ConnectionColumnManager
         open={columnManagerOpen}
         columns={managerColumns}

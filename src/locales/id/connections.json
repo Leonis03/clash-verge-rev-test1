@@ -29,6 +29,13 @@
     "columnManager": {
       "title": "Kolom",
       "dragHandle": "Drag handle"
+    },
+    "columnMenu": {
+      "label": "Menu kolom",
+      "sortAsc": "Urutkan naik",
+      "sortDesc": "Urutkan turun",
+      "unsort": "Batalkan urutan",
+      "hide": "Sembunyikan kolom"
     }
   },
   "ruleDialog": {

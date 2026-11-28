@@ -29,6 +29,13 @@
     "columnManager": {
       "title": "列设置",
       "dragHandle": "拖拽控件"
+    },
+    "columnMenu": {
+      "label": "列菜单",
+      "sortAsc": "升序排列",
+      "sortDesc": "降序排列",
+      "unsort": "取消排序",
+      "hide": "隐藏此列"
     }
   },
   "ruleDialog": {

@@ -29,6 +29,13 @@
     "columnManager": {
       "title": "列",
       "dragHandle": "Drag handle"
+    },
+    "columnMenu": {
+      "label": "列メニュー",
+      "sortAsc": "昇順で並べ替え",
+      "sortDesc": "降順で並べ替え",
+      "unsort": "並べ替えを解除",
+      "hide": "列を非表示"
     }
   },
   "ruleDialog": {

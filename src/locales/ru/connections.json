@@ -29,6 +29,13 @@
     "columnManager": {
       "title": "Столбцы",
       "dragHandle": "Маркер перетаскивания"
+    },
+    "columnMenu": {
+      "label": "Меню столбца",
+      "sortAsc": "По возрастанию",
+      "sortDesc": "По убыванию",
+      "unsort": "Без сортировки",
+      "hide": "Скрыть столбец"
     }
   },
   "ruleDialog": {

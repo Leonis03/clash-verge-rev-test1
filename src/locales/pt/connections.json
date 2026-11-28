@@ -29,6 +29,13 @@
     "columnManager": {
       "title": "Colunas",
       "dragHandle": "Alça de arrastar"
+    },
+    "columnMenu": {
+      "label": "Menu da coluna",
+      "sortAsc": "Ordenar crescente",
+      "sortDesc": "Ordenar decrescente",
+      "unsort": "Remover ordenação",
+      "hide": "Ocultar coluna"
     }
   },
   "ruleDialog": {

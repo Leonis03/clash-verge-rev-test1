@@ -29,6 +29,13 @@
     "columnManager": {
       "title": "ستون‌ها",
       "dragHandle": "Drag handle"
+    },
+    "columnMenu": {
+      "label": "منوی ستون",
+      "sortAsc": "مرتب‌سازی صعودی",
+      "sortDesc": "مرتب‌سازی نزولی",
+      "unsort": "حذف مرتب‌سازی",
+      "hide": "پنهان کردن ستون"
     }
   },
   "ruleDialog": {

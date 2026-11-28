@@ -29,6 +29,13 @@
     "columnManager": {
       "title": "Sütunlar",
       "dragHandle": "Sürükleme tutamacı"
+    },
+    "columnMenu": {
+      "label": "Sütun menüsü",
+      "sortAsc": "Artan sırala",
+      "sortDesc": "Azalan sırala",
+      "unsort": "Sıralamayı kaldır",
+      "hide": "Sütunu gizle"
     }
   },
   "ruleDialog": {
