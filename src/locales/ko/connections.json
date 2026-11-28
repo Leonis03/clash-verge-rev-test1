@@ -36,6 +36,33 @@
       "sortDesc": "내림차순 정렬",
       "unsort": "정렬 해제",
       "hide": "열 숨기기"
+    },
+    "columnFilter": {
+      "filter": "필터",
+      "column": "열",
+      "operator": "조건",
+      "value": "값",
+      "unit": "단위",
+      "add": "조건 추가",
+      "clearAll": "모두 지우기",
+      "remove": "조건 삭제",
+      "active": "필터 적용됨",
+      "noResults": "열 필터와 일치하는 연결이 없습니다",
+      "operators": {
+        "contains": "포함",
+        "notContains": "포함하지 않음",
+        "equals": "같음",
+        "notEquals": "같지 않음",
+        "startsWith": "다음으로 시작",
+        "endsWith": "다음으로 끝남",
+        "isEmpty": "비어 있음",
+        "isNotEmpty": "비어 있지 않음"
+      },
+      "units": {
+        "seconds": "초",
+        "minutes": "분",
+        "hours": "시간"
+      }
     }
   },
   "ruleDialog": {

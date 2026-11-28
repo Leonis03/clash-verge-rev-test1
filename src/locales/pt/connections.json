@@ -36,6 +36,33 @@
       "sortDesc": "Ordenar decrescente",
       "unsort": "Remover ordenação",
       "hide": "Ocultar coluna"
+    },
+    "columnFilter": {
+      "filter": "Filtrar",
+      "column": "Coluna",
+      "operator": "Operador",
+      "value": "Valor",
+      "unit": "Unidade",
+      "add": "Adicionar filtro",
+      "clearAll": "Limpar tudo",
+      "remove": "Remover filtro",
+      "active": "Filtrado",
+      "noResults": "Nenhuma conexão corresponde aos filtros de coluna",
+      "operators": {
+        "contains": "contém",
+        "notContains": "não contém",
+        "equals": "é igual a",
+        "notEquals": "é diferente de",
+        "startsWith": "começa com",
+        "endsWith": "termina com",
+        "isEmpty": "está vazio",
+        "isNotEmpty": "não está vazio"
+      },
+      "units": {
+        "seconds": "s",
+        "minutes": "min",
+        "hours": "h"
+      }
     }
   },
   "ruleDialog": {

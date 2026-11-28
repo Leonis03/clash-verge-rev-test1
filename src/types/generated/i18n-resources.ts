@@ -10,6 +10,33 @@ export interface TranslationResources {
           closeConnection: string
           closed: string
         }
+        columnFilter: {
+          active: string
+          add: string
+          clearAll: string
+          column: string
+          filter: string
+          noResults: string
+          operator: string
+          operators: {
+            contains: string
+            endsWith: string
+            equals: string
+            isEmpty: string
+            isNotEmpty: string
+            notContains: string
+            notEquals: string
+            startsWith: string
+          }
+          remove: string
+          unit: string
+          units: {
+            hours: string
+            minutes: string
+            seconds: string
+          }
+          value: string
+        }
         columnManager: {
           dragHandle: string
           title: string

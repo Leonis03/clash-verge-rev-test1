@@ -36,6 +36,33 @@
       "sortDesc": "Urutkan turun",
       "unsort": "Batalkan urutan",
       "hide": "Sembunyikan kolom"
+    },
+    "columnFilter": {
+      "filter": "Filter",
+      "column": "Kolom",
+      "operator": "Operator",
+      "value": "Nilai",
+      "unit": "Satuan",
+      "add": "Tambah filter",
+      "clearAll": "Hapus semua",
+      "remove": "Hapus filter",
+      "active": "Difilter",
+      "noResults": "Tidak ada koneksi yang cocok dengan filter kolom",
+      "operators": {
+        "contains": "berisi",
+        "notContains": "tidak berisi",
+        "equals": "sama dengan",
+        "notEquals": "tidak sama dengan",
+        "startsWith": "diawali",
+        "endsWith": "diakhiri",
+        "isEmpty": "kosong",
+        "isNotEmpty": "tidak kosong"
+      },
+      "units": {
+        "seconds": "dtk",
+        "minutes": "mnt",
+        "hours": "jam"
+      }
     }
   },
   "ruleDialog": {

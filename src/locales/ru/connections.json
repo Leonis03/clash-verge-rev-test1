@@ -36,6 +36,33 @@
       "sortDesc": "По убыванию",
       "unsort": "Без сортировки",
       "hide": "Скрыть столбец"
+    },
+    "columnFilter": {
+      "filter": "Фильтр",
+      "column": "Столбец",
+      "operator": "Условие",
+      "value": "Значение",
+      "unit": "Единица",
+      "add": "Добавить фильтр",
+      "clearAll": "Очистить всё",
+      "remove": "Удалить фильтр",
+      "active": "Отфильтровано",
+      "noResults": "Нет соединений, соответствующих фильтрам столбцов",
+      "operators": {
+        "contains": "содержит",
+        "notContains": "не содержит",
+        "equals": "равно",
+        "notEquals": "не равно",
+        "startsWith": "начинается с",
+        "endsWith": "заканчивается на",
+        "isEmpty": "пусто",
+        "isNotEmpty": "не пусто"
+      },
+      "units": {
+        "seconds": "с",
+        "minutes": "мин",
+        "hours": "ч"
+      }
     }
   },
   "ruleDialog": {

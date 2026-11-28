@@ -36,6 +36,33 @@
       "sortDesc": "Кимү буенча тәртипләү",
       "unsort": "Тәртипләүне бетерү",
       "hide": "Баганны яшерү"
+    },
+    "columnFilter": {
+      "filter": "Фильтр",
+      "column": "Багана",
+      "operator": "Шарт",
+      "value": "Кыйммәт",
+      "unit": "Берәмлек",
+      "add": "Фильтр өстәү",
+      "clearAll": "Барысын чистарту",
+      "remove": "Фильтрны бетерү",
+      "active": "Фильтрланган",
+      "noResults": "Багана фильтрларына туры килгән тоташулар юк",
+      "operators": {
+        "contains": "эчендә бар",
+        "notContains": "эчендә юк",
+        "equals": "тигез",
+        "notEquals": "тигез түгел",
+        "startsWith": "белән башлана",
+        "endsWith": "белән тәмамлана",
+        "isEmpty": "буш",
+        "isNotEmpty": "буш түгел"
+      },
+      "units": {
+        "seconds": "с",
+        "minutes": "мин",
+        "hours": "сәг"
+      }
     }
   },
   "ruleDialog": {

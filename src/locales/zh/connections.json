@@ -36,6 +36,33 @@
       "sortDesc": "降序排列",
       "unsort": "取消排序",
       "hide": "隐藏此列"
+    },
+    "columnFilter": {
+      "filter": "筛选",
+      "column": "列",
+      "operator": "条件",
+      "value": "值",
+      "unit": "单位",
+      "add": "添加条件",
+      "clearAll": "清除全部",
+      "remove": "删除条件",
+      "active": "已筛选",
+      "noResults": "没有符合列筛选条件的连接",
+      "operators": {
+        "contains": "包含",
+        "notContains": "不包含",
+        "equals": "等于",
+        "notEquals": "不等于",
+        "startsWith": "开头是",
+        "endsWith": "结尾是",
+        "isEmpty": "为空",
+        "isNotEmpty": "不为空"
+      },
+      "units": {
+        "seconds": "秒",
+        "minutes": "分钟",
+        "hours": "小时"
+      }
     }
   },
   "ruleDialog": {

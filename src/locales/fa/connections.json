@@ -36,6 +36,33 @@
       "sortDesc": "مرتب‌سازی نزولی",
       "unsort": "حذف مرتب‌سازی",
       "hide": "پنهان کردن ستون"
+    },
+    "columnFilter": {
+      "filter": "فیلتر",
+      "column": "ستون",
+      "operator": "شرط",
+      "value": "مقدار",
+      "unit": "واحد",
+      "add": "افزودن فیلتر",
+      "clearAll": "پاک کردن همه",
+      "remove": "حذف فیلتر",
+      "active": "فیلترشده",
+      "noResults": "هیچ اتصالی با فیلترهای ستون مطابقت ندارد",
+      "operators": {
+        "contains": "شامل",
+        "notContains": "شامل نیست",
+        "equals": "برابر",
+        "notEquals": "نابرابر",
+        "startsWith": "شروع با",
+        "endsWith": "پایان با",
+        "isEmpty": "خالی",
+        "isNotEmpty": "غیرخالی"
+      },
+      "units": {
+        "seconds": "ثانیه",
+        "minutes": "دقیقه",
+        "hours": "ساعت"
+      }
     }
   },
   "ruleDialog": {

@@ -36,6 +36,33 @@
       "sortDesc": "遞減排序",
       "unsort": "取消排序",
       "hide": "隱藏此欄"
+    },
+    "columnFilter": {
+      "filter": "篩選",
+      "column": "欄位",
+      "operator": "條件",
+      "value": "值",
+      "unit": "單位",
+      "add": "新增條件",
+      "clearAll": "全部清除",
+      "remove": "刪除條件",
+      "active": "已篩選",
+      "noResults": "沒有符合欄位篩選條件的連線",
+      "operators": {
+        "contains": "包含",
+        "notContains": "不包含",
+        "equals": "等於",
+        "notEquals": "不等於",
+        "startsWith": "開頭是",
+        "endsWith": "結尾是",
+        "isEmpty": "為空",
+        "isNotEmpty": "不為空"
+      },
+      "units": {
+        "seconds": "秒",
+        "minutes": "分鐘",
+        "hours": "小時"
+      }
     }
   },
   "ruleDialog": {

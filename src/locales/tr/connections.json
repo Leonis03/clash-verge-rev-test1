@@ -36,6 +36,33 @@
       "sortDesc": "Azalan sırala",
       "unsort": "Sıralamayı kaldır",
       "hide": "Sütunu gizle"
+    },
+    "columnFilter": {
+      "filter": "Filtrele",
+      "column": "Sütun",
+      "operator": "Koşul",
+      "value": "Değer",
+      "unit": "Birim",
+      "add": "Filtre ekle",
+      "clearAll": "Tümünü temizle",
+      "remove": "Filtreyi kaldır",
+      "active": "Filtrelendi",
+      "noResults": "Sütun filtreleriyle eşleşen bağlantı yok",
+      "operators": {
+        "contains": "içerir",
+        "notContains": "içermez",
+        "equals": "eşittir",
+        "notEquals": "eşit değildir",
+        "startsWith": "ile başlar",
+        "endsWith": "ile biter",
+        "isEmpty": "boş",
+        "isNotEmpty": "boş değil"
+      },
+      "units": {
+        "seconds": "sn",
+        "minutes": "dk",
+        "hours": "sa"
+      }
     }
   },
   "ruleDialog": {

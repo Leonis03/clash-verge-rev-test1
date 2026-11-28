@@ -36,6 +36,33 @@
       "sortDesc": "ترتيب تنازلي",
       "unsort": "إلغاء الترتيب",
       "hide": "إخفاء العمود"
+    },
+    "columnFilter": {
+      "filter": "تصفية",
+      "column": "العمود",
+      "operator": "الشرط",
+      "value": "القيمة",
+      "unit": "الوحدة",
+      "add": "إضافة عامل تصفية",
+      "clearAll": "مسح الكل",
+      "remove": "إزالة عامل التصفية",
+      "active": "مُصفّى",
+      "noResults": "لا توجد اتصالات تطابق عوامل تصفية الأعمدة",
+      "operators": {
+        "contains": "يحتوي على",
+        "notContains": "لا يحتوي على",
+        "equals": "يساوي",
+        "notEquals": "لا يساوي",
+        "startsWith": "يبدأ بـ",
+        "endsWith": "ينتهي بـ",
+        "isEmpty": "فارغ",
+        "isNotEmpty": "غير فارغ"
+      },
+      "units": {
+        "seconds": "ث",
+        "minutes": "د",
+        "hours": "س"
+      }
     }
   },
   "ruleDialog": {

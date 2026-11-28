@@ -1,11 +1,13 @@
 import {
   ArrowDownwardRounded,
   ArrowUpwardRounded,
+  FilterAltRounded,
   MoreVertRounded,
   ViewColumnRounded,
   VisibilityOffRounded,
 } from '@mui/icons-material'
 import {
+  Button,
   Divider,
   IconButton,
   ListItemIcon,
@@ -29,6 +31,15 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import {
+  buildColumnFilterPredicate,
+  type ColumnFilterColumn,
+  type ColumnFilterItem,
+  type ColumnFilterKind,
+  createColumnFilterItem,
+  isColumnFilterActive,
+} from './connection-column-filter'
+import { ColumnFilterPanel } from './connection-column-filter-panel'
 import {
   ConnectionColumnManager,
   type ConnectionColumnOption,
@@ -118,6 +129,7 @@ interface BaseColumn {
   maxWidth?: number
   align?: 'left' | 'right'
   cell?: (row: IConnectionsItem, snapshot: TableRowSnapshot) => string
+  filterKind?: ColumnFilterKind
 }
 
 interface DisplayColumn extends BaseColumn {
@@ -266,6 +278,20 @@ const getConnectionCellValue = (
   }
 }
 
+const getConnectionFilterValue = (
+  field: ColumnField,
+  snapshot: TableRowSnapshot,
+) =>
+  field === 'time'
+    ? Date.now() - snapshot.startTime
+    : getConnectionCellValue(field, snapshot)
+
+// Kept across page navigation, like the page's other filters.
+let savedColumnFilters: ColumnFilterItem[] = []
+const saveColumnFilters = (items: ColumnFilterItem[]) => {
+  savedColumnFilters = items
+}
+
 const compareConnectionCellValue = (
   field: ColumnField,
   left: IConnectionsItem,
@@ -405,12 +431,15 @@ interface HeaderCellProps {
   sortDesc: boolean | undefined
   menuOpen: boolean
   menuLabel: string
+  filtered: boolean
+  filterLabel: string
   textSecondary: string
   headerBackground: string
   separatorColor: string
   accentColor: string
   onToggleSorting: (field: ColumnField) => void
   onOpenMenu: (field: ColumnField, anchorEl: HTMLElement) => void
+  onOpenFilter: (field: ColumnField, anchorEl: HTMLElement) => void
   onAutosize: (column: DisplayColumn) => void
   onResizeMouseDown: (
     column: DisplayColumn,
@@ -428,12 +457,15 @@ const HeaderCell = memo(function HeaderCell({
   sortDesc,
   menuOpen,
   menuLabel,
+  filtered,
+  filterLabel,
   textSecondary,
   headerBackground,
   separatorColor,
   accentColor,
   onToggleSorting,
   onOpenMenu,
+  onOpenFilter,
   onAutosize,
   onResizeMouseDown,
   onResizeTouchStart,
@@ -518,6 +550,27 @@ const HeaderCell = memo(function HeaderCell({
             {column.headerName}
           </span>
         </Tooltip>
+        {filtered && (
+          <span
+            role="button"
+            aria-label={filterLabel}
+            title={filterLabel}
+            onClick={(event) => {
+              event.stopPropagation()
+              const cell = event.currentTarget.closest<HTMLElement>(
+                '[data-header-field]',
+              )
+              if (cell) onOpenFilter(column.field, cell)
+            }}
+            style={{
+              flexShrink: 0,
+              display: 'inline-flex',
+              color: accentColor,
+            }}
+          >
+            <FilterAltRounded sx={{ fontSize: 14 }} />
+          </span>
+        )}
         {indicator}
       </button>
       <IconButton
@@ -656,6 +709,7 @@ export const ConnectionTable = (props: Props) => {
         minWidth: 60,
         align: 'right',
         cell: (_, snapshot) => snapshot.downloadText,
+        filterKind: 'traffic',
       },
       {
         field: 'upload',
@@ -664,6 +718,7 @@ export const ConnectionTable = (props: Props) => {
         minWidth: 60,
         align: 'right',
         cell: (_, snapshot) => snapshot.uploadText,
+        filterKind: 'traffic',
       },
       {
         field: 'dlSpeed',
@@ -672,6 +727,7 @@ export const ConnectionTable = (props: Props) => {
         minWidth: 60,
         align: 'right',
         cell: (_, snapshot) => snapshot.downloadSpeedText,
+        filterKind: 'traffic',
       },
       {
         field: 'ulSpeed',
@@ -680,6 +736,7 @@ export const ConnectionTable = (props: Props) => {
         minWidth: 60,
         align: 'right',
         cell: (_, snapshot) => snapshot.uploadSpeedText,
+        filterKind: 'traffic',
       },
       {
         field: 'chains',
@@ -701,6 +758,7 @@ export const ConnectionTable = (props: Props) => {
       },
       {
         field: 'time',
+        filterKind: 'duration',
         headerName: t('connections.components.fields.time'),
         width: 100,
         minWidth: 80,
@@ -804,19 +862,6 @@ export const ConnectionTable = (props: Props) => {
   }, [updateViewport])
 
   useEffect(() => {
-    const element = scrollContainerRef.current
-    if (!element) return
-
-    const maxScrollTop = Math.max(
-      0,
-      element.scrollHeight - element.clientHeight,
-    )
-    if (element.scrollTop <= maxScrollTop) return
-
-    element.scrollTop = maxScrollTop
-  }, [connections.length])
-
-  useEffect(() => {
     const cache = rowSnapshotCacheRef.current
     if (cache.size <= connections.length + OVERSCAN_ROWS * 4) return
 
@@ -829,16 +874,86 @@ export const ConnectionTable = (props: Props) => {
     })
   }, [connections])
 
+  const [columnFilters, setColumnFilters] = useState(() => savedColumnFilters)
+  const updateColumnFilters = useCallback((items: ColumnFilterItem[]) => {
+    saveColumnFilters(items)
+    setColumnFilters(items)
+  }, [])
+  const [filterPanel, setFilterPanel] = useState<{
+    anchorEl: HTMLElement
+    focusId: number | null
+  } | null>(null)
+
+  const filterColumns = useMemo<ColumnFilterColumn[]>(
+    () =>
+      orderedColumns.map((column) => ({
+        field: column.field,
+        label: column.headerName,
+        kind: column.filterKind ?? 'text',
+      })),
+    [orderedColumns],
+  )
+  const filteredFields = useMemo(
+    () =>
+      new Set(
+        columnFilters.filter(isColumnFilterActive).map((item) => item.field),
+      ),
+    [columnFilters],
+  )
+
+  const filteredConnections = useMemo(() => {
+    const predicate = buildColumnFilterPredicate<IConnectionsItem>(
+      columnFilters,
+      (field) => filterColumns.find((column) => column.field === field)?.kind,
+      (row, field) =>
+        getConnectionFilterValue(field as ColumnField, getRowSnapshot(row)),
+    )
+    return predicate ? connections.filter(predicate) : connections
+  }, [columnFilters, connections, filterColumns, getRowSnapshot])
+
+  const openFilterPanel = useCallback(
+    (field: ColumnField, anchorEl: HTMLElement) => {
+      const existing = columnFilters.find((item) => item.field === field)
+      if (existing) {
+        setFilterPanel({ anchorEl, focusId: existing.id })
+        return
+      }
+      const column = filterColumns.find((each) => each.field === field)
+      if (!column) return
+      const item = createColumnFilterItem(column)
+      updateColumnFilters([...columnFilters, item])
+      setFilterPanel({ anchorEl, focusId: item.id })
+    },
+    [columnFilters, filterColumns, updateColumnFilters],
+  )
+  const closeFilterPanel = useCallback(() => {
+    setFilterPanel(null)
+    updateColumnFilters(columnFilters.filter(isColumnFilterActive))
+  }, [columnFilters, updateColumnFilters])
+
   const sortedConnections = useMemo(() => {
-    if (!sorting) return connections
+    if (!sorting) return filteredConnections
 
     const direction = sorting.desc ? -1 : 1
-    return [...connections].sort(
+    return [...filteredConnections].sort(
       (left, right) =>
         compareConnectionCellValue(sorting.id, left, right, getRowSnapshot) *
         direction,
     )
-  }, [connections, sorting, getRowSnapshot])
+  }, [filteredConnections, sorting, getRowSnapshot])
+
+  useEffect(() => {
+    const element = scrollContainerRef.current
+    if (!element) return
+
+    const maxScrollTop = Math.max(
+      0,
+      element.scrollHeight - element.clientHeight,
+    )
+    if (element.scrollTop <= maxScrollTop) return
+
+    element.scrollTop = maxScrollTop
+  }, [sortedConnections.length])
 
   const tableWidth = useMemo(
     () => visibleColumns.reduce((total, column) => total + column.size, 0),
@@ -978,15 +1093,20 @@ export const ConnectionTable = (props: Props) => {
       )
       const label = header?.querySelector('[data-header-label]')
       if (label) {
-        const indicator = label.parentElement?.querySelector(
-          ':scope > span:not([data-header-label])',
+        const extras = Array.from(
+          label.parentElement?.querySelectorAll(
+            ':scope > span:not([data-header-label])',
+          ) ?? [],
         )
         width =
           measureContentWidth(label) +
-          (indicator
-            ? indicator.getBoundingClientRect().width
-            : SORT_INDICATOR_FALLBACK_WIDTH) +
-          4 +
+          (extras.length
+            ? extras.reduce(
+                (total, extra) =>
+                  total + extra.getBoundingClientRect().width + 4,
+                0,
+              )
+            : SORT_INDICATOR_FALLBACK_WIDTH + 4) +
           CELL_HORIZONTAL_PADDING
       }
       // Like DataGrid, only the rendered (visible) rows are measured.
@@ -1119,12 +1239,17 @@ export const ConnectionTable = (props: Props) => {
                     }
                     menuOpen={menuField === column.field}
                     menuLabel={t('connections.components.columnMenu.label')}
+                    filtered={filteredFields.has(column.field)}
+                    filterLabel={t(
+                      'connections.components.columnFilter.active',
+                    )}
                     textSecondary={textSecondary}
                     headerBackground={headerBackground}
                     separatorColor={borderColor}
                     accentColor={theme.palette.primary.main}
                     onToggleSorting={toggleSorting}
                     onOpenMenu={handleOpenColumnMenu}
+                    onOpenFilter={openFilterPanel}
                     onAutosize={handleAutosize}
                     onResizeMouseDown={handleResizeMouseDown}
                     onResizeTouchStart={handleResizeTouchStart}
@@ -1156,6 +1281,25 @@ export const ConnectionTable = (props: Props) => {
                 },
               )}
             </RowsContainer>
+            {sortedConnections.length === 0 && connections.length > 0 && (
+              <div
+                style={{
+                  position: 'sticky',
+                  left: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: 16,
+                  fontSize: 13,
+                  color: textSecondary,
+                }}
+              >
+                {t('connections.components.columnFilter.noResults')}
+                <Button size="small" onClick={() => updateColumnFilters([])}>
+                  {t('connections.components.columnFilter.clearAll')}
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -1206,6 +1350,23 @@ export const ConnectionTable = (props: Props) => {
         )}
         <Divider />
         <MenuItem
+          onClick={() => {
+            const cell = columnMenu?.anchorEl.closest<HTMLElement>(
+              '[data-header-field]',
+            )
+            if (menuField && cell) openFilterPanel(menuField, cell)
+            closeColumnMenu()
+          }}
+        >
+          <ListItemIcon>
+            <FilterAltRounded fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t('connections.components.columnFilter.filter')}
+          </ListItemText>
+        </MenuItem>
+        <Divider />
+        <MenuItem
           disabled={visibleColumns.length <= 1}
           onClick={() => {
             if (menuField) {
@@ -1236,6 +1397,14 @@ export const ConnectionTable = (props: Props) => {
           </ListItemText>
         </MenuItem>
       </Menu>
+      <ColumnFilterPanel
+        anchorEl={filterPanel?.anchorEl ?? null}
+        columns={filterColumns}
+        items={columnFilters}
+        focusId={filterPanel?.focusId ?? null}
+        onChange={updateColumnFilters}
+        onClose={closeFilterPanel}
+      />
       <ConnectionColumnManager
         open={columnManagerOpen}
         columns={managerColumns}
