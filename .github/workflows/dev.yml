@@ -58,7 +58,7 @@ jobs:
             input: run_windows_arm64
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
-            bundle: deb
+            bundle: deb,rpm
             id: linux-amd64
             input: run_linux_amd64
 
@@ -125,6 +125,19 @@ jobs:
           rustup target list --installed
           echo "Rust target ${{ matrix.target }} installed."
 
+      # Without the private key Tauri refuses to sign updater artifacts, which
+      # fails the whole build on forks that lack the upstream signing secrets.
+      - name: Skip updater artifacts without signing key
+        if: github.event.inputs[matrix.input] == 'true'
+        shell: bash
+        env:
+          TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_PRIVATE_KEY" ]; then
+            node -e "const fs=require('fs');const f='src-tauri/tauri.conf.json';const c=JSON.parse(fs.readFileSync(f,'utf8'));c.bundle.createUpdaterArtifacts=false;fs.writeFileSync(f,JSON.stringify(c,null,2)+'\n')"
+            echo "No signing key; updater artifacts disabled."
+          fi
+
       - name: Tauri build
         if: github.event.inputs[matrix.input] == 'true'
         uses: tauri-apps/tauri-action@v1
@@ -165,4 +178,12 @@ jobs:
         with:
           archive: false
           path: target/${{ matrix.target }}/release/bundle/deb/*.deb
+          if-no-files-found: error
+
+      - name: Upload Artifacts (Linux rpm)
+        if: matrix.os == 'ubuntu-22.04' && github.event.inputs[matrix.input] == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: target/${{ matrix.target }}/release/bundle/rpm/*.rpm
           if-no-files-found: error
